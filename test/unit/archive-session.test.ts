@@ -132,6 +132,21 @@ describe("archiveSession in the controller", () => {
     await ctl.dispatch({ type: "archiveSession", sessionID: "ses_b", archived: true })
     expect(ctl.snapshot().error).toMatch(/Not connected/)
   })
+
+  test("works with the Show archived toggle: archived rows surface there and unarchive restores them", async () => {
+    const { ctl } = await ready()
+    // Turn "Show archived" on first, like clicking the pane header toggle.
+    await ctl.dispatch({ type: "toggleArchived" })
+    expect(ctl.snapshot().showArchived).toBe(true)
+    await ctl.dispatch({ type: "archiveSession", sessionID: "ses_b", archived: true })
+    // Visible list drops it; the archived list (what Show archived renders) keeps it.
+    expect(ids(ctl)).toEqual(["ses_a"])
+    expect(archivedIds(ctl)).toContain("ses_b")
+    // Unarchiving from the archived view restores it to the visible list.
+    await ctl.dispatch({ type: "archiveSession", sessionID: "ses_b", archived: false })
+    expect(ids(ctl)).toContain("ses_b")
+    expect(archivedIds(ctl)).not.toContain("ses_b")
+  })
 })
 
 describe("archivableSessions (the row menu's eligibility)", () => {
