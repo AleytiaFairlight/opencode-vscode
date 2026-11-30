@@ -1260,6 +1260,8 @@ export class Controller {
           return await this.stop()
         case "stopWorker":
           return await this.stopWorker(action.sessionID)
+        case "stopShell":
+          return await this.stopShell(action.shellID)
         case "queued":
           return await this.queuedAction(action.inboxID, action.op)
         case "rename":
@@ -1775,6 +1777,26 @@ export class Controller {
       return
     }
     await this.need().session.interrupt({ sessionID })
+  }
+
+  /**
+   * Stop one running command. Only a shell of the current session or of one of its workers is removed, never an
+   * arbitrary shell id. A shell the server no longer has is not running either way: that is not an error.
+   */
+  private async stopShell(shellID: string): Promise<void> {
+    const current = this.currentSessionID
+    const owner = this.shellSessionOf(shellID) ?? (await this.shellSessionID(shellID))
+    const ours = !!current && !!owner && (owner === current || this.children.get(owner)?.parentID === current)
+    if (!ours) {
+      this.error = "This command belongs to a session that is not open here, so it cannot be stopped from this view."
+      this.emitNow()
+      return
+    }
+    try {
+      await this.need().shell.remove({ id: shellID, location: this.locationOf(owner) })
+    } catch (e) {
+      if (!isGone(e) && !/not found/i.test(message(e))) throw e
+    }
   }
 
   private async pickAgent(agent: string): Promise<void> {
