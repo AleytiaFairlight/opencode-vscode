@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MCP tool permission prompts work.** A prompt such as "Allow opencode to use search_threads?" (a form OpenCode asks for a whole folder, not one session) now shows in the folder's chat and Submit answers it, instead of failing with "Form not found". Its notification opens the folder's chat rather than an empty chat of its own. A question the server no longer has leaves the screen, and Submit can be clicked again after a failed reply. This applies to the VS Code extension and the Android app.
+
 ## 0.3.25 (preview)
 
 - **Copy a message.** A copy button sits on every prompt bubble (on hover) and after every answer, next to its time. An answer is copied as Markdown, without the tool steps. This applies to the VS Code extension and the Android app.
