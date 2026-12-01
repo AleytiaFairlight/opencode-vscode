@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.27 (preview)
 
 - **Retired the unofficial Android app, mobile pairing and `opencode-push` plugin.** Removed the unofficial Android app, the `OpenCode: Pair Mobile Device…` command and the `opencode-push` server plugin in favour of OpenCode's official mobile app (<https://opencode.ai/mobile>). Active development continues on the VS Code extension and OpenCode Voice companion.
 
