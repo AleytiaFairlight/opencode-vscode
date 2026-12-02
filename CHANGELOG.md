@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.28 (preview)
 
 - **Sessions stay visible after Git project changes.** Running `git init`, adding or changing `origin`, or rewriting the root commit while VS Code is open no longer hides a folder's sessions or pins the project name to the old project id. Refreshing the sessions pane re-fetches sessions by both project id and folder path and syncs updated project names without disrupting other running folders.
 
