@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.28 (preview)
+
+- **Sessions stay visible after Git project changes.** Running `git init`, adding or changing `origin`, or rewriting the root commit while VS Code is open no longer hides a folder's sessions or pins the project name to the old project id. Refreshing the sessions pane re-fetches sessions by both project id and folder path and syncs updated project names without disrupting other running folders.
+
+## 0.3.27 (preview)
+
+- **Retired the unofficial Android app, mobile pairing and `opencode-push` plugin.** Removed the unofficial Android app, the `OpenCode: Pair Mobile Device…` command and the `opencode-push` server plugin in favour of OpenCode's official mobile app (<https://opencode.ai/mobile>). Active development continues on the VS Code extension and OpenCode Voice companion.
+
+## 0.3.26 (preview)
+
+- **MCP tool permission prompts work.** A prompt such as "Allow opencode to use search_threads?" (a form OpenCode asks for a whole folder, not one session) now shows in the folder's chat and Submit answers it, instead of failing with "Form not found". Its notification opens the folder's chat rather than an empty chat of its own. A question the server no longer has leaves the screen, and Submit can be clicked again after a failed reply. This applies to the VS Code extension and the Android app.
+- **Stop a running command from the chat.** A shell command the agent is running has a Stop button: on its row, and in the terminal block's bar when the row is open. Only that command stops; the agent's turn goes on, sees the command as stopped and can try something else. Commands of the open session's subagents can be stopped too. This applies to the VS Code extension and the Android app.
+
 ## 0.3.25 (preview)
 
 - **Copy a message.** A copy button sits on every prompt bubble (on hover) and after every answer, next to its time. An answer is copied as Markdown, without the tool steps. This applies to the VS Code extension and the Android app.

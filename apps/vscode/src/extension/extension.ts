@@ -1,5 +1,5 @@
 import * as vscode from "vscode"
-import { Controller } from "@occ/core/controller"
+import { Controller, GLOBAL_FORM } from "@occ/core/controller"
 import type { EventEnvelope } from "@occ/core/api"
 import { FolderRegistry, folderStorageKey, type FolderEntry } from "@occ/core/folders"
 import { NotificationEngine } from "@occ/core/notifications/engine"
@@ -14,7 +14,6 @@ import { HostActions } from "./host"
 import { MinWidth } from "./min-width"
 import { createMcpHost } from "./mcp"
 import { VscodeNotifier } from "./notifier"
-import { pairMobileCommand } from "./pair-mobile"
 import { ProjectNames } from "./project-names"
 import { renameProjectCommand } from "./rename-project"
 import { affectsConnection, affectsView, readConnectionSettings, readEnhanceRules, readNotificationSettings, readTerminalSettings, readViewSettings } from "./settings"
@@ -53,6 +52,7 @@ export function activate(context: vscode.ExtensionContext): void {
    * `project.updated` reaches every controller (the event has no location); one handler applies it to the folder list.
    */
   let applyProjectEvent: (ev: EventEnvelope) => void = () => {}
+  let syncProjectID: (directory: string, projectID: string) => void = () => {}
   /*
    * One controller per workspace folder, all attached to the same server connection, so sessions, notifications,
    * workers and background shells of every folder keep working. The chat view is bound to the active one.
@@ -75,6 +75,7 @@ export function activate(context: vscode.ExtensionContext): void {
           applyProjectEvent(ev)
           void engine.handle(ev).catch((e: unknown) => output.debug(`Notification engine failed on ${ev.type}: ${e instanceof Error ? e.message : String(e)}`))
         },
+        onProjectID: (projectID) => syncProjectID(entry.directory, projectID),
         // Pins follow the user across windows and machines (Settings Sync keys), and never touch OpenCode config.
         pins: {
           get: () => context.globalState.get<string[]>(PINS_KEY, []),
@@ -97,9 +98,14 @@ export function activate(context: vscode.ExtensionContext): void {
   })
   folders.sync(folderEntries())
   // OpenCode's own project names for the folder dropdown and the chat header. Fetched on connect and on a folder add,
-  // and kept current by `project.updated`, so a rename in the browser UI or on the phone shows here live.
-  const projectNames = new ProjectNames(folders, (line) => output.debug(line))
+  // and kept current by `project.updated`, so a rename in the browser UI shows here live.
+  const projectNames = new ProjectNames(
+    folders,
+    (line) => output.debug(line),
+    (directory) => folders.controllerAt(directory)?.getProjectID(),
+  )
   applyProjectEvent = (ev) => projectNames.apply(ev)
+  syncProjectID = (directory, projectID) => void projectNames.syncProjectID(folders.connectedClient, directory, projectID)
   context.globalState.setKeysForSync([PINS_KEY, ENHANCE_MODEL_KEY])
 
   // `provider` is created below; dictation text is only posted after a recording starts, long after activation.
@@ -141,7 +147,9 @@ export function activate(context: vscode.ExtensionContext): void {
   terminals = new ShellTerminals(folders, readTerminalSettings)
   workers = new WorkerPanels(context.extensionUri, folders, () => host)
   const minWidth = new MinWidth((line) => output.debug(line))
-  const provider = new ChatViewProvider(context.extensionUri, folders, host, minWidth)
+  const provider = new ChatViewProvider(context.extensionUri, folders, host, minWidth, () =>
+    folders.connectedClient ? projectNames.refresh(folders.connectedClient, folders.directories()) : undefined,
+  )
 
   /* ---------------------------------------------------------- notifications */
   const lookupSession = async (id: string) => {
@@ -164,10 +172,13 @@ export function activate(context: vscode.ExtensionContext): void {
   }
   const runNotice = async (cmd: NoticeCommand) => {
     if (cmd.type === "open") {
-      // A notice can belong to a folder the view is not showing: switch first, then open the session there.
-      const controller = folders.activateForSession(cmd.sessionID, cmd.directory)
+      // A notice can belong to a folder the view is not showing: switch first, then open the session there. A
+      // folder-wide question (an MCP tool asking for permission) has no session: its folder's chat shows it.
+      const global = cmd.sessionID === GLOBAL_FORM
+      if (global && cmd.directory) folders.setActive(cmd.directory)
+      const controller = global ? undefined : folders.activateForSession(cmd.sessionID, cmd.directory)
       await vscode.commands.executeCommand(`${VIEW_ID}.focus`)
-      await controller.open(cmd.sessionID)
+      await controller?.open(cmd.sessionID)
     } else {
       const controller = folders.controllerAt(cmd.directory ?? "") ?? folders.forSession(cmd.sessionID)
       await controller.dispatch({ type: "permission", sessionID: cmd.sessionID, requestID: cmd.requestID, decision: cmd.decision })
@@ -303,13 +314,6 @@ export function activate(context: vscode.ExtensionContext): void {
     // The sessions pane's pencil passes that folder's directory.
     vscode.commands.registerCommand("opencode.renameProject", (arg?: unknown) => renameProject(directoryArg(arg))),
     vscode.commands.registerCommand("opencode.reconnect", () => start()),
-    vscode.commands.registerCommand("opencode.pairMobileDevice", () =>
-      pairMobileCommand({
-        client: () => (folders.active.snapshot().connection.status === "connected" ? folders.active.api : undefined),
-        windowUrl: () => folders.active.snapshot().connection.url,
-        log: (line) => output.info(line),
-      }),
-    ),
     voice,
     vscode.commands.registerCommand("opencode.voice.setKey", () => voice.setKey()),
     vscode.commands.registerCommand("opencode.voice.clearKey", () => voice.clearKey()),

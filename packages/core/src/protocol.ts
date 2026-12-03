@@ -233,6 +233,11 @@ export type Action =
   | { type: "stop" }
   /** Stop one worker (a child session of the current session). The lead keeps running. Refused for any other session id. */
   | { type: "stopWorker"; sessionID: string }
+  /**
+   * Stop one running shell command of the current session or one of its workers (the server removes the shell). The
+   * agent's turn goes on: its tool call ends as "stopped". Refused for a shell of any other session.
+   */
+  | { type: "stopShell"; shellID: string }
   /** A queued prompt: `steer` hands it to the agent at its next step ("Send now"); `cancel` removes it. */
   | { type: "queued"; inboxID: string; op: "steer" | "cancel" }
   | { type: "pickAgent"; id: string }
@@ -315,7 +320,7 @@ export type HostRequest =
    * The directory comes from the row, so a row that moved folders in the meantime cannot archive the wrong session.
    */
   | { type: "archiveSession"; sessionID: string; directory: string; archived: boolean }
-  /** The sessions pane's refresh: re-post the lists the controllers already hold, never a server call. */
+  /** The sessions pane's refresh: re-resolve locations/sessions from the server and re-post the lists. */
   | { type: "refreshSessions" }
   | { type: "openExternal"; url: string }
   | { type: "setCliPath" }

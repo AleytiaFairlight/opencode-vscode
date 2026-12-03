@@ -87,7 +87,7 @@ export interface HostBridge {
    * pane's row menu uses this; hosts without the pane leave it out.
    */
   archiveSession?(sessionID: string, directory: string, archived: boolean): void
-  /** The sessions pane's refresh: re-post the lists the host already holds. Hosts without the pane leave it out. */
+  /** The sessions pane's refresh: ask the host to refresh session lists from the server and re-post them. */
   refreshSessions?(): void
   /**
    * Rename an OpenCode project (its display name on the server, not the folder on disk). The host asks for the name
